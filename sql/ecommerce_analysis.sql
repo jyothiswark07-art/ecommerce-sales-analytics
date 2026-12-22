@@ -3,10 +3,8 @@ SELECT
   COUNT(DISTINCT Order_ID) AS total_orders
 FROM ecommerce_sales;
 
--- Total units sold
 SELECT SUM(Quantity) AS total_units_sold FROM ecommerce_sales;
 
--- Average order value (AOV) - order-level aggregation to avoid double-counting
 WITH order_revenue AS (
   SELECT Order_ID, SUM(Sales) AS order_total
   FROM ecommerce_sales
