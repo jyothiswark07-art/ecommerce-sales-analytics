@@ -57,7 +57,6 @@ ORDER BY revenue DESC;
 -- Unique customers
 SELECT COUNT(DISTINCT Customer_ID) AS unique_customers FROM ecommerce_sales;
 
--- Customer order counts and revenue (top customers)
 SELECT
   Customer_ID,
   COUNT(DISTINCT Order_ID) AS orders_count,
