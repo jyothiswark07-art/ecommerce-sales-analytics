@@ -6,7 +6,7 @@ A Python-based data analytics project focused on exploring e-commerce sales data
 
 This project demonstrates a practical data analytics workflow, starting with dataset generation and data cleaning, followed by exploratory data analysis, SQL queries, business KPI calculations, and an interactive Streamlit dashboard.
 
-The dataset is synthetic and generated specifically for educational and portfolio purposes.
+The dataset is synthetic and generated specifically for educational and portfolio purposes. 
 
 
 ## 1. Project Overview
