@@ -1,19 +1,3 @@
-# app.py
-"""
-Streamlit dashboard for E‑Commerce Sales Analytics (portfolio project).
-
-- Loads cleaned dataset from data/ecommerce_sales_cleaned.csv (falls back to data/ecommerce_sales.csv).
-- Shows KPI cards, interactive filters, charts, and a data table with CSV download.
-- Uses Pandas for data handling and Plotly Express for charts.
-
-Notes for beginners are included as comments next to important blocks.
-
-Run locally from the project root (after installing dependencies):
-    python -m streamlit run app.py
-
-Do not modify the source CSV from the dashboard.
-"""
-
 from pathlib import Path
 import io
 import pandas as pd
@@ -21,14 +5,9 @@ import numpy as np
 import streamlit as st
 import plotly.express as px
 
-# ---------- Helper functions ----------
-@st.cache_data
 def load_data():
-    """Load the cleaned dataset using a robust relative path.
-    Returns a DataFrame (may be empty if file not found).
-    """
+
     base = Path(__file__).parent
-    # Prefer cleaned file but fall back to raw CSV if cleaned missing
     candidates = [base / 'data' / 'ecommerce_sales_cleaned.csv', base / 'data' / 'ecommerce_sales.csv']
     for p in candidates:
         if p.exists():
@@ -37,7 +16,6 @@ def load_data():
             except Exception as e:
                 st.error(f"Failed to read CSV at {p}: {e}")
                 return pd.DataFrame()
-            # Ensure expected columns exist and coerce types
             for col in ['Order_Date']:
                 if col in df.columns:
                     df[col] = pd.to_datetime(df[col], errors='coerce')
@@ -45,7 +23,6 @@ def load_data():
                 if col in df.columns:
                     df[col] = pd.to_numeric(df[col], errors='coerce')
             return df
-    # If neither file exists, return empty DataFrame
     return pd.DataFrame()
 
 
@@ -55,13 +32,10 @@ def format_currency(x):
     except Exception:
         return x
 
-
-# ---------- App layout & logic ----------
 st.set_page_config(page_title='E-Commerce Sales Analytics', layout='wide')
 st.title('E-Commerce Sales Analytics — Interactive Dashboard')
 st.markdown('This dashboard uses a synthetic sample dataset for learning and portfolio purposes. Do not present it as real company data.')
 
-# Load data
 with st.spinner('Loading data...'):
     df = load_data()
 
@@ -69,7 +43,6 @@ if df.empty:
     st.error('No data found. Expected data/ecommerce_sales_cleaned.csv (or data/ecommerce_sales.csv). Run the data generation and cleaning scripts first.')
     st.stop()
 
-# Sidebar filters
 st.sidebar.header('Filters')
 min_date = df['Order_Date'].min() if 'Order_Date' in df.columns else None
 max_date = df['Order_Date'].max() if 'Order_Date' in df.columns else None
@@ -79,7 +52,6 @@ if min_date is not None and max_date is not None:
 else:
     date_range = None
 
-# Category, Region, Payment Method filters (multi-select). Use unique values from data.
 category_options = df['Category'].dropna().unique().tolist() if 'Category' in df.columns else []
 region_options = df['Region'].dropna().unique().tolist() if 'Region' in df.columns else []
 payment_options = df['Payment_Method'].dropna().unique().tolist() if 'Payment_Method' in df.columns else []
@@ -88,7 +60,6 @@ selected_categories = st.sidebar.multiselect('Category', options=sorted(category
 selected_regions = st.sidebar.multiselect('Region', options=sorted(region_options), default=sorted(region_options))
 selected_payments = st.sidebar.multiselect('Payment Method', options=sorted(payment_options), default=sorted(payment_options))
 
-# Apply filters
 filtered = df.copy()
 if date_range and len(date_range) == 2:
     start_dt = pd.to_datetime(date_range[0])
@@ -102,25 +73,21 @@ if 'Region' in filtered.columns and selected_regions:
 if 'Payment_Method' in filtered.columns and selected_payments:
     filtered = filtered[filtered['Payment_Method'].isin(selected_payments)]
 
-# Handle case where filters exclude all rows
 if filtered.shape[0] == 0:
     st.warning('No records match the selected filters. Try widening the date range or selecting more categories/regions/payment methods.')
     st.stop()
 
-# KPI calculations (use consistent aggregation logic)
 total_revenue = filtered['Sales'].sum() if 'Sales' in filtered.columns else np.nan
 total_orders = filtered['Order_ID'].nunique() if 'Order_ID' in filtered.columns else filtered.shape[0]
 unique_customers = filtered['Customer_ID'].nunique() if 'Customer_ID' in filtered.columns else np.nan
 units_sold = int(filtered['Quantity'].sum()) if 'Quantity' in filtered.columns else np.nan
 
-# Average order value: sum of Sales per Order_ID, then mean
 if 'Sales' in filtered.columns and 'Order_ID' in filtered.columns:
     order_totals = filtered.groupby('Order_ID')['Sales'].sum()
     aov = order_totals.mean()
 else:
     aov = np.nan
 
-# Display KPI cards in 5 columns
 kpi1, kpi2, kpi3, kpi4, kpi5 = st.columns(5)
 
 kpi1.metric('Total revenue', format_currency(total_revenue), delta=None)
@@ -131,10 +98,8 @@ kpi5.metric('Average order value', format_currency(aov))
 
 st.markdown('---')
 
-# Charts area
 st.subheader('Sales charts')
 
-# Monthly revenue trend
 col1, col2 = st.columns([2, 1])
 with col1:
     st.markdown('**Monthly revenue trend**')
@@ -148,7 +113,6 @@ with col1:
     else:
         st.info('Order_Date column missing — cannot show monthly trend')
 
-# Revenue by category
 with col2:
     st.markdown('**Revenue by category**')
     if 'Category' in filtered.columns:
@@ -161,7 +125,6 @@ with col2:
 
 st.markdown('---')
 
-# Top 10 products and regional revenue
 col3, col4 = st.columns(2)
 with col3:
     st.markdown('**Top 10 products by revenue**')
@@ -185,7 +148,6 @@ with col4:
 
 st.markdown('---')
 
-# Payment method distribution
 st.subheader('Payment method distribution')
 if 'Payment_Method' in filtered.columns:
     pay_rev = filtered.groupby('Payment_Method', as_index=False)['Sales'].sum()
@@ -196,23 +158,14 @@ else:
 
 st.markdown('---')
 
-# Detailed table and download
 st.subheader('Filtered sales table')
-# Show a sample of columns that are useful
 table_cols = [c for c in ['Order_ID','Order_Date','Customer_ID','Product','Category','Quantity','Unit_Price','Discount','Payment_Method','Region','Sales'] if c in filtered.columns]
 
 st.dataframe(filtered[table_cols].sort_values(by='Order_Date', ascending=False).reset_index(drop=True))
 
-# Download button
 csv = filtered[table_cols].to_csv(index=False).encode('utf-8')
 st.download_button('Download filtered data as CSV', data=csv, file_name='filtered_ecommerce_sales.csv', mime='text/csv')
 
 st.markdown('---')
 
-# Footer / Notes
 st.markdown('''
-**Notes:**
-- The dashboard reads data from the project `data/` folder and does not modify source files.
-- Discount is stored as a decimal (e.g. 0.10 = 10%).
-- Sales is computed as Quantity * Unit_Price * (1 - Discount) in the cleaned dataset generator.
-''')
