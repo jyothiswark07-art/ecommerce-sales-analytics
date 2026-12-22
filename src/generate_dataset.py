@@ -1,41 +1,13 @@
-"""
-src/generate_dataset.py
-
-Generate a reproducible synthetic e-commerce sales dataset and save to data/ecommerce_sales.csv.
-
-What this script does (short):
-- Creates 1,000 synthetic order records with these columns:
-  Order_ID, Order_Date, Product, Category, Quantity, Unit_Price, Region, Sales
-- Sales is calculated as: Quantity * Unit_Price (no discounts in this simple dataset)
-- Uses a fixed random seed so results are reproducible
-- Writes the CSV using a relative path (data/ecommerce_sales.csv) so the script works when run from the project root
-
-How to run (in VS Code terminal, from the project root):
-    python src/generate_dataset.py
-
-If your system's Python command is "python3", use:
-    python3 src/generate_dataset.py
-
-Do not run this script from another working directory unless you update the output path.
-
-Notes for beginners:
-- If pandas is not installed in your environment, install it first with:
-    python -m pip install pandas
-
-"""
-
 from pathlib import Path
 import random
 from datetime import datetime, timedelta
 import pandas as pd
 
-# ---------------- Configuration ----------------
 RANDOM_SEED = 2026
 N_ROWS = 1000
 OUTPUT_DIR = Path(__file__).resolve().parent.parent / "data"  # project_root/data
 OUTPUT_FILE = OUTPUT_DIR / "ecommerce_sales.csv"
 
-# Product catalog (product: category)
 PRODUCTS_CATEGORIES = {
     "Wireless Headphones": "Electronics",
     "Smart Watch": "Electronics",
@@ -54,7 +26,6 @@ PRODUCTS_CATEGORIES = {
     "Building Set": "Toys & Games"
 }
 
-# Typical base prices for products (sample values)
 PRODUCT_PRICES = {
     "Wireless Headphones": 2999.0,
     "Smart Watch": 6999.0,
@@ -75,20 +46,16 @@ PRODUCT_PRICES = {
 
 REGIONS = ["North", "South", "East", "West", "Central"]
 
-# Date range for orders
 START_DATE = datetime(2024, 1, 1)
 END_DATE = datetime(2026, 9, 30)
 TOTAL_DAYS = (END_DATE - START_DATE).days
 
-# ---------------- Helpers ----------------
 
 def random_date():
     """Return a random date string in YYYY-MM-DD within the configured range."""
     offset = random.randint(0, TOTAL_DAYS)
     return (START_DATE + timedelta(days=offset)).date().isoformat()
 
-
-# ---------------- Generate rows ----------------
 
 def generate_rows(n, seed=RANDOM_SEED):
     """Generate n synthetic rows; returns a list of dicts."""
@@ -101,9 +68,9 @@ def generate_rows(n, seed=RANDOM_SEED):
         order_date = random_date()
         product = random.choice(product_names)
         category = PRODUCTS_CATEGORIES[product]
-        # Quantity between 1 and 5
+    
         quantity = random.choices([1, 2, 3, 4, 5], weights=[60, 20, 10, 6, 4])[0]
-        # Unit price uses base price with small jitter +/- 10%
+     
         base_price = PRODUCT_PRICES.get(product, 100.0)
         jitter = random.uniform(-0.10, 0.10)
         unit_price = round(base_price * (1 + jitter), 2)
@@ -123,20 +90,16 @@ def generate_rows(n, seed=RANDOM_SEED):
     return rows
 
 
-# ---------------- Save CSV ----------------
-
 def save_to_csv(rows, path=OUTPUT_FILE):
     """Save rows (list of dicts) to CSV at path (Path). Creates parent dir if needed."""
     path.parent.mkdir(parents=True, exist_ok=True)
     df = pd.DataFrame(rows)
-    # Ensure column order is stable
+
     cols = ["Order_ID", "Order_Date", "Product", "Category", "Quantity", "Unit_Price", "Region", "Sales"]
     df = df[cols]
     df.to_csv(path, index=False)
     return df
 
-
-# ---------------- Basic validation ----------------
 
 def validate_df(df, expected_n=N_ROWS):
     """Run simple checks and return (ok, messages)."""
@@ -154,7 +117,6 @@ def validate_df(df, expected_n=N_ROWS):
     if dup_count > 0:
         ok = False
         messages.append(f"Duplicate Order_ID values found: {dup_count}")
-    # Check Sales formula for a few samples
     sample = df.sample(min(5, len(df)), random_state=1)
     for _, row in sample.iterrows():
         expected = round(row["Quantity"] * row["Unit_Price"], 2)
@@ -163,8 +125,6 @@ def validate_df(df, expected_n=N_ROWS):
             messages.append(f"Sales mismatch for Order_ID {row['Order_ID']}: {row['Sales']} vs expected {expected}")
     return ok, messages
 
-
-# ---------------- Main ----------------
 
 if __name__ == "__main__":
     rows = generate_rows(N_ROWS)
